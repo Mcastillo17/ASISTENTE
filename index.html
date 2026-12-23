@@ -294,7 +294,59 @@
         });
       });
     });
+// --- Reconocimiento de voz (Micrófono) ---
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micBtn = document.getElementById("micBtn");
+const micIcon = document.getElementById("micIcon");
 
+if (SpeechRecognition) {
+  const recognition = new SpeechRecognition();
+  recognition.lang = "es-CO"; // Español Colombia (o es-MX)
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  let isListening = false;
+
+  micBtn.addEventListener("click", () => {
+    if (isListening) {
+      recognition.stop();
+      return;
+    }
+    try {
+      recognition.start();
+    } catch {}
+  });
+
+  recognition.onstart = () => {
+    isListening = true;
+    micBtn.classList.add("bg-rose-600", "border-rose-500", "animate-pulse");
+    micBtn.classList.remove("bg-slate-800", "border-slate-700");
+    document.getElementById("botStatus").innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400 inline-block"></span> Escuchando...`;
+  };
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    if (transcript) {
+      sendMessage(transcript); // Envía directo a Nova al terminar de hablar
+    }
+  };
+
+  recognition.onerror = () => {
+    isListening = false;
+    micBtn.classList.remove("bg-rose-600", "border-rose-500", "animate-pulse");
+    micBtn.classList.add("bg-slate-800", "border-slate-700");
+    document.getElementById("botStatus").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Conectada a Gemini`;
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    micBtn.classList.remove("bg-rose-600", "border-rose-500", "animate-pulse");
+    micBtn.classList.add("bg-slate-800", "border-slate-700");
+    document.getElementById("botStatus").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Conectada a Gemini`;
+  };
+} else {
+  micBtn.style.display = "none"; // Oculta el botón si el navegador no soporta micrófono
+}
     renderAll();
     if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
   </script>
