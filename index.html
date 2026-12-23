@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Nova — Asistente IA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root { --accent: #009b9e; }
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overscroll-behavior-y: none; }
+    .accent-bg { background-color: var(--accent); }
+    .accent-text { color: var(--accent); }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    .speaking-ring::before {
+      content: ""; position: absolute; inset: -6px; border-radius: 9999px;
+      border: 2px solid var(--accent); animation: pulseRing 1.4s infinite;
+    }
+  </style>
+</head>
+<body class="bg-[#06101e] text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Encabezado -->
+  <header class="sticky top-0 z-20 backdrop-blur bg-[#06101e]/90 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full border border-teal-500 bg-slate-900 flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 100 100" class="w-8 h-8 rounded-full">
+          <circle cx="50" cy="50" r="46" fill="#06101e" />
+          <path d="M50 25 C38 25 32 35 32 48 C32 60 40 68 50 68 C60 68 68 60 68 48 C68 35 62 25 50 25 Z" fill="#009b9e" opacity="0.3" />
+          <ellipse cx="42" cy="46" rx="5" ry="7" fill="#00e5ff" />
+          <circle cx="43" cy="43" r="2" fill="white" />
+          <ellipse cx="58" cy="46" rx="5" ry="7" fill="#00e5ff" />
+          <circle cx="59" cy="43" r="2" fill="white" />
+          <path d="M50 28 L53 31 L50 34 L47 31 Z" fill="#00e5ff" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-semibold text-base leading-tight">Nova</h1>
+        <p id="botStatus" class="text-xs text-emerald-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+          Conectada a Gemini
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="pendingBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-200 font-medium">0 pendientes</span>
+      <button id="toggleVoiceBtn" class="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center" title="Voz de Nova">
+        <i id="voiceIcon" class="fa-solid fa-volume-high text-sm"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Contenido -->
+  <main class="flex-1 overflow-y-auto px-4 py-4 pb-28 max-w-2xl w-full mx-auto">
+    
+    <!-- Pestaña: Chat / Asistente -->
+    <section id="tab-chat" class="space-y-4">
+      <div class="flex flex-col items-center pt-1 pb-2">
+        <button id="avatarBtn" class="relative w-28 h-28 rounded-full border-2 border-teal-500/80 bg-slate-900 flex items-center justify-center shadow-lg shadow-teal-500/20 active:scale-95 overflow-hidden">
+          <!-- Avatar Manga Vectorizado -->
+          <svg viewBox="0 0 200 200" class="w-24 h-24">
+            <circle cx="100" cy="100" r="75" fill="#0c1d33" stroke="#009b9e" stroke-width="3" />
+            <path d="M50 70 C40 100 50 130 65 140 C55 110 55 85 65 75 Z" fill="#e2f1f5" />
+            <path d="M150 70 C160 100 150 130 135 140 C145 110 145 85 135 75 Z" fill="#e2f1f5" />
+            <path d="M45 75 C45 35 155 35 155 75 C140 45 60 45 45 75 Z" fill="#ffffff" />
+            <path d="M55 70 Q100 65 100 95 Q100 65 145 70 Q105 50 55 70 Z" fill="#ffffff" />
+            <ellipse cx="78" cy="100" rx="10" ry="15" fill="#00e5ff" stroke="#004b87" stroke-width="2" />
+            <ellipse cx="78" cy="100" rx="6" ry="10" fill="#004b87" />
+            <circle cx="75" cy="94" r="4" fill="white" />
+            <circle cx="81" cy="104" r="2" fill="white" />
+            <path d="M66 90 Q78 82 90 92" stroke="#002d54" stroke-width="3" fill="none" stroke-linecap="round" />
+            <ellipse cx="122" cy="100" rx="10" ry="15" fill="#00e5ff" stroke="#004b87" stroke-width="2" />
+            <ellipse cx="122" cy="100" rx="6" ry="10" fill="#004b87" />
+            <circle cx="119" cy="94" r="4" fill="white" />
+            <circle cx="125" cy="104" r="2" fill="white" />
+            <path d="M110 92 Q122 82 134 90" stroke="#002d54" stroke-width="3" fill="none" stroke-linecap="round" />
+            <path d="M93 118 Q100 124 107 118" stroke="#009b9e" stroke-width="2.5" fill="none" stroke-linecap="round" />
+            <ellipse cx="65" cy="112" rx="6" ry="3" fill="#ff4081" opacity="0.4" />
+            <ellipse cx="135" cy="112" rx="6" ry="3" fill="#ff4081" opacity="0.4" />
+            <rect x="23" y="85" width="12" height="30" rx="6" fill="#009b9e" />
+            <rect x="165" y="85" width="12" height="30" rx="6" fill="#009b9e" />
+            <!-- Emblema cruz -->
+            <path d="M100 48 L104 52 L100 56 L96 52 Z" fill="#00e5ff" />
+          </svg>
+        </button>
+        <p class="text-xs text-slate-400 mt-2">Toca a Nova para priorizar tu día</p>
+      </div>
+
+      <!-- Acciones rápidas -->
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button data-quick="¿Qué tengo pendiente hoy? Organízalo y priorízalo." class="quick-btn shrink-0 px-3.5 py-2 rounded-full bg-slate-900 border border-slate-800 text-xs font-medium">✨ ¿Qué tengo hoy?</button>
+        <button data-quick="Organiza mi día en bloques de tiempo recomendados." class="quick-btn shrink-0 px-3.5 py-2 rounded-full bg-slate-900 border border-slate-800 text-xs font-medium">📋 Organizar mi día</button>
+        <button data-quick="Dame un consejo práctico de enfoque y productividad." class="quick-btn shrink-0 px-3.5 py-2 rounded-full bg-slate-900 border border-slate-800 text-xs font-medium">💡 Consejo de enfoque</button>
+      </div>
+
+      <!-- Historial de mensajes -->
+      <div id="chatLog" class="space-y-3"></div>
+    </section>
+
+    <!-- Pestaña: Mis Tareas -->
+    <section id="tab-tasks" class="hidden space-y-4">
+      <form id="taskForm" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+        <div class="flex gap-2">
+          <input id="taskInput" type="text" required placeholder="Nueva tarea (ej. Comprar café)" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-teal-500" />
+          <select id="taskPriority" class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 text-sm">
+            <option value="alta">Alta</option>
+            <option value="media" selected>Media</option>
+            <option value="baja">Baja</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl accent-bg text-white text-sm font-semibold">Agregar tarea</button>
+      </form>
+      <ul id="taskList" class="space-y-2.5"></ul>
+    </section>
+
+    <!-- Pestaña: Ajustes -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <h2 class="font-semibold text-sm uppercase tracking-wider text-slate-400">Ajustes</h2>
+        <button id="clearChatBtn" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">Limpiar chat</button>
+        <p class="text-xs text-slate-500 text-center">Nova Asistente Virtual v1.0</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Campo de entrada fijo -->
+  <div id="composerWrap" class="fixed bottom-16 inset-x-0 bg-[#06101e]/95 border-t border-slate-800 px-3 py-2.5">
+    <form id="chatForm" class="max-w-2xl mx-auto flex items-center gap-2">
+      <input id="chatInput" type="text" placeholder="Háblame de cualquier tema o pídele tareas..." class="flex-1 bg-slate-900 border border-slate-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:border-teal-500" />
+      <button id="sendBtn" type="submit" class="w-10 h-10 rounded-full accent-bg text-white flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-paper-plane text-sm"></i>
+      </button>
+    </form>
+  </div>
+
+  <!-- Navegación inferior -->
+  <nav class="fixed bottom-0 inset-x-0 bg-[#06101e] border-t border-slate-800 grid grid-cols-3 text-xs py-2 z-20">
+    <button data-tab="chat" class="nav-btn flex flex-col items-center gap-1 accent-text font-medium"><i class="fa-solid fa-comment-dots text-base"></i>Asistente</button>
+    <button data-tab="tasks" class="nav-btn flex flex-col items-center gap-1 text-slate-400"><i class="fa-solid fa-list-check text-base"></i>Mis Tareas</button>
+    <button data-tab="settings" class="nav-btn flex flex-col items-center gap-1 text-slate-400"><i class="fa-solid fa-sliders text-base"></i>Ajustes</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "nova_final_v1";
+    const defaultState = {
+      config: { voiceEnabled: true },
+      tasks: [
+        { id: 1, title: "Probar mi nueva asistente Nova", priority: "alta", done: false }
+      ],
+      messages: [
+        { role: "bot", text: "¡Hola! Soy Nova, tu asistente virtual. Estoy lista para ayudarte con tus tareas, organizar tu día o hablar de lo que quieras. ¿Qué tienes en mente hoy?" }
+      ]
+    };
+
+    let state = (() => {
+      try { return { ...defaultState, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") }; }
+      catch { return structuredClone(defaultState); }
+    })();
+
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function speak(text) {
+      if (!state.config.voiceEnabled || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const cleanText = text.replace(/\[\[.*?\]\]/g, "").trim();
+        const u = new SpeechSynthesisUtterance(cleanText);
+        u.lang = "es-MX";
+        const voices = window.speechSynthesis.getVoices();
+        const mxVoice = voices.find(v => v.lang.toLowerCase().includes("es-mx") && (v.name.includes("Paulina") || v.name.includes("Sabina") || v.name.includes("Mexico")));
+        if (mxVoice) u.voice = mxVoice;
+        u.rate = 1.0;
+        u.pitch = 1.05;
+        const avatar = document.getElementById("avatarBtn");
+        u.onstart = () => avatar.classList.add("speaking-ring");
+        u.onend = () => avatar.classList.remove("speaking-ring");
+        u.onerror = () => avatar.classList.remove("speaking-ring");
+        window.speechSynthesis.speak(u);
+      } catch {}
+    }
+
+    function renderAll() {
+      document.getElementById("voiceIcon").className = state.config.voiceEnabled ? "fa-solid fa-volume-high text-sm" : "fa-solid fa-volume-xmark text-sm text-slate-500";
+      const pending = state.tasks.filter(t => !t.done).length;
+      document.getElementById("pendingBadge").textContent = `${pending} pendiente${pending === 1 ? "" : "s"}`;
+
+      const log = document.getElementById("chatLog");
+      log.innerHTML = state.messages.map(m => `
+        <div class="flex ${m.role === "user" ? "justify-end" : "justify-start"}">
+          <div class="max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${m.role === "user" ? "accent-bg text-white font-medium" : "bg-slate-900 border border-slate-800 text-slate-100"}">${esc(m.text)}</div>
+        </div>
+      `).join("");
+      log.scrollTop = log.scrollHeight;
+
+      const colors = { alta: "text-rose-400 bg-rose-950/60", media: "text-amber-300 bg-amber-950/60", baja: "text-sky-300 bg-sky-950/60" };
+      document.getElementById("taskList").innerHTML = state.tasks.length
+        ? state.tasks.map(t => `
+          <li class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
+            <button onclick="toggleTask(${t.id})" class="flex items-center gap-3 text-left flex-1 min-w-0">
+              <i class="fa-regular ${t.done ? "fa-circle-check text-emerald-400" : "fa-circle text-slate-500"} text-lg"></i>
+              <span class="text-sm truncate ${t.done ? "line-through text-slate-500" : ""}">${esc(t.title)}</span>
+            </button>
+            <span class="text-[11px] px-2 py-0.5 rounded-full ${colors[t.priority] || colors.media}">${t.priority}</span>
+            <button onclick="deleteTask(${t.id})" class="text-slate-500 hover:text-rose-400"><i class="fa-solid fa-trash-can text-sm"></i></button>
+          </li>`).join("")
+        : `<li class="text-center text-sm text-slate-500 py-8">No tienes tareas registradas.</li>`;
+    }
+
+    window.toggleTask = id => { state.tasks = state.tasks.map(t => t.id === id ? { ...t, done: !t.done } : t); save(); renderAll(); };
+    window.deleteTask = id => { state.tasks = state.tasks.filter(t => t.id !== id); save(); renderAll(); };
+
+    async function sendMessage(raw) {
+      const text = raw.trim();
+      if (!text) return;
+      state.messages.push({ role: "user", text });
+      save(); renderAll();
+      document.getElementById("botStatus").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span> Nova pensando...`;
+      document.getElementById("sendBtn").disabled = true;
+
+      try {
+        const res = await fetch("/.netlify/functions/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            tasks: state.tasks,
+            history: state.messages.slice(0, -1)
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error de comunicación con el cerebro de Nova.");
+
+        let reply = data.reply || "";
+        const regex = /\[\[ADD_TASK:\s*(.*?)\s*\|\s*(alta|media|baja)\s*\]\]/gi;
+        let match;
+        while ((match = regex.exec(reply)) !== null) {
+          state.tasks.unshift({ id: Date.now() + Math.random(), title: match[1].trim(), priority: match[2].toLowerCase(), done: false });
+        }
+        reply = reply.replace(regex, "").trim();
+
+        state.messages.push({ role: "bot", text: reply });
+        speak(reply);
+      } catch (e) {
+        state.messages.push({ role: "bot", text: `⚠️ Disculpa, hubo un problema: ${e.message}` });
+      } finally {
+        document.getElementById("botStatus").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Conectada a Gemini`;
+        document.getElementById("sendBtn").disabled = false;
+        save(); renderAll();
+        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      }
+    }
+
+    document.getElementById("chatForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      sendMessage(input.value);
+      input.value = "";
+    });
+    document.querySelectorAll(".quick-btn").forEach(b => b.addEventListener("click", () => sendMessage(b.dataset.quick)));
+    document.getElementById("avatarBtn").addEventListener("click", () => sendMessage("¿Qué tengo pendiente hoy?"));
+    document.getElementById("taskForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("taskInput");
+      state.tasks.unshift({ id: Date.now(), title: input.value.trim(), priority: document.getElementById("taskPriority").value, done: false });
+      input.value = ""; save(); renderAll();
+    });
+    document.getElementById("clearChatBtn").addEventListener("click", () => {
+      state.messages = [{ role: "bot", text: "Conversación reiniciada. ¿En qué te ayudo hoy?" }];
+      save(); renderAll();
+    });
+    document.getElementById("toggleVoiceBtn").addEventListener("click", () => {
+      state.config.voiceEnabled = !state.config.voiceEnabled; save(); renderAll();
+    });
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        ["chat", "tasks", "settings"].forEach(t => document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab));
+        document.getElementById("composerWrap").classList.toggle("hidden", tab !== "chat");
+        document.querySelectorAll(".nav-btn").forEach(b => {
+          b.classList.toggle("accent-text", b === btn);
+          b.classList.toggle("font-medium", b === btn);
+          b.classList.toggle("text-slate-400", b !== btn);
+        });
+      });
+    });
+
+    renderAll();
+    if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+  </script>
+</body>
+</html>
