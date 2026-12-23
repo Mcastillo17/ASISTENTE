@@ -130,10 +130,15 @@
 
   <!-- Campo de entrada fijo -->
   <div id="composerWrap" class="fixed bottom-16 inset-x-0 bg-[#06101e]/95 border-t border-slate-800 px-3 py-2.5">
-    <form id="chatForm" class="max-w-2xl mx-auto flex items-center gap-2">
-      <input id="chatInput" type="text" placeholder="Háblame de cualquier tema o pídele tareas..." class="flex-1 bg-slate-900 border border-slate-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:border-teal-500" />
-      <button id="sendBtn" type="submit" class="w-10 h-10 rounded-full accent-bg text-white flex items-center justify-center shrink-0">
-        <i class="fa-solid fa-paper-plane text-sm"></i>
+   <form id="chatForm" class="max-w-2xl mx-auto flex items-center gap-2">
+  <button id="micBtn" type="button" class="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0" title="Hablar">
+    <i id="micIcon" class="fa-solid fa-microphone text-sm"></i>
+  </button>
+  <input id="chatInput" type="text" placeholder="Háblame de cualquier tema o pídele tareas..." class="flex-1 bg-slate-900 border border-slate-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:border-teal-500" />
+  <button id="sendBtn" type="submit" class="w-10 h-10 rounded-full accent-bg text-white flex items-center justify-center shrink-0">
+    <i class="fa-solid fa-paper-plane text-sm"></i>
+  </button>
+</form>
       </button>
     </form>
   </div>
