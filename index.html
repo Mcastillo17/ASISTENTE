@@ -57,7 +57,7 @@
 
   <!-- Contenido -->
   <main class="flex-1 overflow-y-auto px-4 py-4 pb-32 max-w-2xl w-full mx-auto">
-    
+
     <!-- Pestaña: Chat / Asistente -->
     <section id="tab-chat" class="space-y-4">
       <div class="flex flex-col items-center pt-1 pb-2">
@@ -122,7 +122,7 @@
         <h2 class="font-semibold text-sm uppercase tracking-wider text-slate-400">Ajustes</h2>
         <button id="testVoiceBtn" class="w-full py-2.5 rounded-xl accent-bg text-white text-sm font-semibold">🔊 Probar voz de Nova</button>
         <button id="clearChatBtn" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">Limpiar chat</button>
-        <p class="text-xs text-slate-500 text-center">Nova Asistente Virtual v1.1 (Voz + Micrófono)</p>
+        <p class="text-xs text-slate-500 text-center">Nova Asistente Virtual v1.2 (ElevenLabs + Micrófono)</p>
       </div>
     </section>
   </main>
@@ -161,7 +161,7 @@
 
     let state = (() => {
       try { return { ...defaultState, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") }; }
-      catch { return structuredClone(defaultState); }
+      catch { return JSON.parse(JSON.stringify(defaultState)); }
     })();
 
     const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -171,50 +171,67 @@
       document.getElementById("botStatus").innerHTML = html;
     }
 
-    // Desbloquea el audio en Safari/iOS tras el primer toque del usuario
+    const novaAudio = new Audio();
+    novaAudio.playsInline = true;
+
     function unlockSpeech() {
-      if (!("speechSynthesis" in window)) return;
       try {
-        const u = new SpeechSynthesisUtterance("");
-        u.volume = 0;
-        window.speechSynthesis.speak(u);
+        novaAudio.play().catch(() => {});
       } catch {}
     }
 
-    function speak(text) {
-      if (!state.config.voiceEnabled || !("speechSynthesis" in window)) return;
+    function fallbackBrowserSpeak(cleanText) {
+      if (!("speechSynthesis" in window)) return;
       try {
         window.speechSynthesis.cancel();
-        const cleanText = String(text)
-          .replace(/\[\[.*?\]\]/g, "")
-          .replace(/[*#_`]/g, "")
-          .trim();
-        if (!cleanText) return;
-
         const u = new SpeechSynthesisUtterance(cleanText);
         u.lang = "es-CO";
-
-        const voices = window.speechSynthesis.getVoices() || [];
-        const preferred =
-          voices.find(v => /es-co/i.test(v.lang)) ||
-          voices.find(v => /es-mx/i.test(v.lang) && /paulina|sabina|angelica/i.test(v.name)) ||
-          voices.find(v => /es-mx|es-us|es-es/i.test(v.lang)) ||
-          voices.find(v => /^es/i.test(v.lang));
-        if (preferred) {
-          u.voice = preferred;
-          u.lang = preferred.lang;
-        }
-
-        u.rate = 1.0;
-        u.pitch = 1.02;
-
         const avatar = document.getElementById("avatarBtn");
         u.onstart = () => avatar.classList.add("speaking-ring");
         u.onend = () => avatar.classList.remove("speaking-ring");
         u.onerror = () => avatar.classList.remove("speaking-ring");
-
         window.speechSynthesis.speak(u);
       } catch {}
+    }
+
+    async function speak(text) {
+      if (!state.config.voiceEnabled) return;
+
+      const cleanText = String(text || "")
+        .replace(/\[\[.*?\]\]/g, "")
+        .replace(/[*#_`]/g, "")
+        .trim();
+      if (!cleanText) return;
+
+      const avatar = document.getElementById("avatarBtn");
+
+      try {
+        setStatus(`<span class="w-2 h-2 rounded-full bg-sky-400 inline-block"></span> Generando voz...`);
+        const res = await fetch("/.netlify/functions/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: cleanText })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.audioBase64) {
+          throw new Error(data.error || "Sin audio de TTS");
+        }
+
+        novaAudio.pause();
+        novaAudio.src = `data:${data.mimeType || "audio/mpeg"};base64,${data.audioBase64}`;
+
+        avatar.classList.add("speaking-ring");
+        novaAudio.onended = () => avatar.classList.remove("speaking-ring");
+        novaAudio.onerror = () => avatar.classList.remove("speaking-ring");
+
+        await novaAudio.play();
+      } catch {
+        avatar.classList.remove("speaking-ring");
+        fallbackBrowserSpeak(cleanText);
+      } finally {
+        setStatus(`<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Conectada a Gemini`);
+      }
     }
 
     function renderAll() {
@@ -325,8 +342,9 @@
       if (state.config.voiceEnabled) {
         unlockSpeech();
         speak("Voz activada");
-      } else if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
+      } else {
+        novaAudio.pause();
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       }
     });
 
@@ -392,11 +410,6 @@
       recognition.onend = () => resetMicUI();
     } else {
       micBtn.style.display = "none";
-    }
-
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
 
     renderAll();
