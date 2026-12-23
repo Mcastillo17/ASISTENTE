@@ -56,13 +56,12 @@
   </header>
 
   <!-- Contenido -->
-  <main class="flex-1 overflow-y-auto px-4 py-4 pb-28 max-w-2xl w-full mx-auto">
+  <main class="flex-1 overflow-y-auto px-4 py-4 pb-32 max-w-2xl w-full mx-auto">
     
     <!-- Pestaña: Chat / Asistente -->
     <section id="tab-chat" class="space-y-4">
       <div class="flex flex-col items-center pt-1 pb-2">
         <button id="avatarBtn" class="relative w-28 h-28 rounded-full border-2 border-teal-500/80 bg-slate-900 flex items-center justify-center shadow-lg shadow-teal-500/20 active:scale-95 overflow-hidden">
-          <!-- Avatar Manga Vectorizado -->
           <svg viewBox="0 0 200 200" class="w-24 h-24">
             <circle cx="100" cy="100" r="75" fill="#0c1d33" stroke="#009b9e" stroke-width="3" />
             <path d="M50 70 C40 100 50 130 65 140 C55 110 55 85 65 75 Z" fill="#e2f1f5" />
@@ -84,7 +83,6 @@
             <ellipse cx="135" cy="112" rx="6" ry="3" fill="#ff4081" opacity="0.4" />
             <rect x="23" y="85" width="12" height="30" rx="6" fill="#009b9e" />
             <rect x="165" y="85" width="12" height="30" rx="6" fill="#009b9e" />
-            <!-- Emblema cruz -->
             <path d="M100 48 L104 52 L100 56 L96 52 Z" fill="#00e5ff" />
           </svg>
         </button>
@@ -122,23 +120,22 @@
     <section id="tab-settings" class="hidden space-y-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
         <h2 class="font-semibold text-sm uppercase tracking-wider text-slate-400">Ajustes</h2>
+        <button id="testVoiceBtn" class="w-full py-2.5 rounded-xl accent-bg text-white text-sm font-semibold">🔊 Probar voz de Nova</button>
         <button id="clearChatBtn" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm">Limpiar chat</button>
-        <p class="text-xs text-slate-500 text-center">Nova Asistente Virtual v1.0</p>
+        <p class="text-xs text-slate-500 text-center">Nova Asistente Virtual v1.1 (Voz + Micrófono)</p>
       </div>
     </section>
   </main>
 
-  <!-- Campo de entrada fijo -->
+  <!-- Campo de entrada fijo con micrófono -->
   <div id="composerWrap" class="fixed bottom-16 inset-x-0 bg-[#06101e]/95 border-t border-slate-800 px-3 py-2.5">
-   <form id="chatForm" class="max-w-2xl mx-auto flex items-center gap-2">
-  <button id="micBtn" type="button" class="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0" title="Hablar">
-    <i id="micIcon" class="fa-solid fa-microphone text-sm"></i>
-  </button>
-  <input id="chatInput" type="text" placeholder="Háblame de cualquier tema o pídele tareas..." class="flex-1 bg-slate-900 border border-slate-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:border-teal-500" />
-  <button id="sendBtn" type="submit" class="w-10 h-10 rounded-full accent-bg text-white flex items-center justify-center shrink-0">
-    <i class="fa-solid fa-paper-plane text-sm"></i>
-  </button>
-</form>
+    <form id="chatForm" class="max-w-2xl mx-auto flex items-center gap-2">
+      <button id="micBtn" type="button" class="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0 transition" title="Hablar con Nova">
+        <i id="micIcon" class="fa-solid fa-microphone text-sm"></i>
+      </button>
+      <input id="chatInput" type="text" placeholder="Háblame de cualquier tema o pídele tareas..." class="flex-1 bg-slate-900 border border-slate-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:border-teal-500" />
+      <button id="sendBtn" type="submit" class="w-10 h-10 rounded-full accent-bg text-white flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-paper-plane text-sm"></i>
       </button>
     </form>
   </div>
@@ -158,7 +155,7 @@
         { id: 1, title: "Probar mi nueva asistente Nova", priority: "alta", done: false }
       ],
       messages: [
-        { role: "bot", text: "¡Hola! Soy Nova, tu asistente virtual. Estoy lista para ayudarte con tus tareas, organizar tu día o hablar de lo que quieras. ¿Qué tienes en mente hoy?" }
+        { role: "bot", text: "¡Hola! Soy Nova, tu asistente virtual. Puedes escribirme o tocar el micrófono para hablar conmigo." }
       ]
     };
 
@@ -170,28 +167,60 @@
     const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+    function setStatus(html) {
+      document.getElementById("botStatus").innerHTML = html;
+    }
+
+    // Desbloquea el audio en Safari/iOS tras el primer toque del usuario
+    function unlockSpeech() {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        const u = new SpeechSynthesisUtterance("");
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+      } catch {}
+    }
+
     function speak(text) {
       if (!state.config.voiceEnabled || !("speechSynthesis" in window)) return;
       try {
         window.speechSynthesis.cancel();
-        const cleanText = text.replace(/\[\[.*?\]\]/g, "").trim();
+        const cleanText = String(text)
+          .replace(/\[\[.*?\]\]/g, "")
+          .replace(/[*#_`]/g, "")
+          .trim();
+        if (!cleanText) return;
+
         const u = new SpeechSynthesisUtterance(cleanText);
-        u.lang = "es-MX";
-        const voices = window.speechSynthesis.getVoices();
-        const mxVoice = voices.find(v => v.lang.toLowerCase().includes("es-mx") && (v.name.includes("Paulina") || v.name.includes("Sabina") || v.name.includes("Mexico")));
-        if (mxVoice) u.voice = mxVoice;
+        u.lang = "es-CO";
+
+        const voices = window.speechSynthesis.getVoices() || [];
+        const preferred =
+          voices.find(v => /es-co/i.test(v.lang)) ||
+          voices.find(v => /es-mx/i.test(v.lang) && /paulina|sabina|angelica/i.test(v.name)) ||
+          voices.find(v => /es-mx|es-us|es-es/i.test(v.lang)) ||
+          voices.find(v => /^es/i.test(v.lang));
+        if (preferred) {
+          u.voice = preferred;
+          u.lang = preferred.lang;
+        }
+
         u.rate = 1.0;
-        u.pitch = 1.05;
+        u.pitch = 1.02;
+
         const avatar = document.getElementById("avatarBtn");
         u.onstart = () => avatar.classList.add("speaking-ring");
         u.onend = () => avatar.classList.remove("speaking-ring");
         u.onerror = () => avatar.classList.remove("speaking-ring");
+
         window.speechSynthesis.speak(u);
       } catch {}
     }
 
     function renderAll() {
-      document.getElementById("voiceIcon").className = state.config.voiceEnabled ? "fa-solid fa-volume-high text-sm" : "fa-solid fa-volume-xmark text-sm text-slate-500";
+      document.getElementById("voiceIcon").className = state.config.voiceEnabled
+        ? "fa-solid fa-volume-high text-sm"
+        : "fa-solid fa-volume-xmark text-sm text-slate-500";
       const pending = state.tasks.filter(t => !t.done).length;
       document.getElementById("pendingBadge").textContent = `${pending} pendiente${pending === 1 ? "" : "s"}`;
 
@@ -201,7 +230,6 @@
           <div class="max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${m.role === "user" ? "accent-bg text-white font-medium" : "bg-slate-900 border border-slate-800 text-slate-100"}">${esc(m.text)}</div>
         </div>
       `).join("");
-      log.scrollTop = log.scrollHeight;
 
       const colors = { alta: "text-rose-400 bg-rose-950/60", media: "text-amber-300 bg-amber-950/60", baja: "text-sky-300 bg-sky-950/60" };
       document.getElementById("taskList").innerHTML = state.tasks.length
@@ -223,9 +251,10 @@
     async function sendMessage(raw) {
       const text = raw.trim();
       if (!text) return;
+      unlockSpeech();
       state.messages.push({ role: "user", text });
       save(); renderAll();
-      document.getElementById("botStatus").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span> Nova pensando...`;
+      setStatus(`<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span> Nova pensando...`);
       document.getElementById("sendBtn").disabled = true;
 
       try {
@@ -254,7 +283,7 @@
       } catch (e) {
         state.messages.push({ role: "bot", text: `⚠️ Disculpa, hubo un problema: ${e.message}` });
       } finally {
-        document.getElementById("botStatus").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Conectada a Gemini`;
+        setStatus(`<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Conectada a Gemini`);
         document.getElementById("sendBtn").disabled = false;
         save(); renderAll();
         window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
@@ -267,21 +296,40 @@
       sendMessage(input.value);
       input.value = "";
     });
+
     document.querySelectorAll(".quick-btn").forEach(b => b.addEventListener("click", () => sendMessage(b.dataset.quick)));
     document.getElementById("avatarBtn").addEventListener("click", () => sendMessage("¿Qué tengo pendiente hoy?"));
+
     document.getElementById("taskForm").addEventListener("submit", e => {
       e.preventDefault();
       const input = document.getElementById("taskInput");
       state.tasks.unshift({ id: Date.now(), title: input.value.trim(), priority: document.getElementById("taskPriority").value, done: false });
       input.value = ""; save(); renderAll();
     });
+
+    document.getElementById("testVoiceBtn").addEventListener("click", () => {
+      state.config.voiceEnabled = true;
+      save(); renderAll();
+      unlockSpeech();
+      speak("Hola, soy Nova. Si me escuchas, mi voz ya quedó configurada correctamente.");
+    });
+
     document.getElementById("clearChatBtn").addEventListener("click", () => {
       state.messages = [{ role: "bot", text: "Conversación reiniciada. ¿En qué te ayudo hoy?" }];
       save(); renderAll();
     });
+
     document.getElementById("toggleVoiceBtn").addEventListener("click", () => {
-      state.config.voiceEnabled = !state.config.voiceEnabled; save(); renderAll();
+      state.config.voiceEnabled = !state.config.voiceEnabled;
+      save(); renderAll();
+      if (state.config.voiceEnabled) {
+        unlockSpeech();
+        speak("Voz activada");
+      } else if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
     });
+
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         const tab = btn.dataset.tab;
@@ -294,61 +342,64 @@
         });
       });
     });
-// --- Reconocimiento de voz (Micrófono) ---
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const micBtn = document.getElementById("micBtn");
-const micIcon = document.getElementById("micIcon");
 
-if (SpeechRecognition) {
-  const recognition = new SpeechRecognition();
-  recognition.lang = "es-CO"; // Español Colombia (o es-MX)
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
+    // --- Reconocimiento de voz (Micrófono) ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const micBtn = document.getElementById("micBtn");
 
-  let isListening = false;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "es-CO";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
 
-  micBtn.addEventListener("click", () => {
-    if (isListening) {
-      recognition.stop();
-      return;
+      let isListening = false;
+
+      const resetMicUI = () => {
+        isListening = false;
+        micBtn.classList.remove("bg-rose-600", "border-rose-500", "animate-pulse");
+        micBtn.classList.add("bg-slate-800", "border-slate-700");
+        setStatus(`<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Conectada a Gemini`);
+      };
+
+      micBtn.addEventListener("click", () => {
+        unlockSpeech();
+        if (isListening) {
+          recognition.stop();
+          return;
+        }
+        try {
+          recognition.start();
+        } catch {
+          resetMicUI();
+        }
+      });
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.classList.add("bg-rose-600", "border-rose-500", "animate-pulse");
+        micBtn.classList.remove("bg-slate-800", "border-slate-700");
+        setStatus(`<span class="w-2 h-2 rounded-full bg-rose-400 inline-block"></span> Escuchando...`);
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript || "";
+        resetMicUI();
+        if (transcript.trim()) sendMessage(transcript);
+      };
+
+      recognition.onerror = () => resetMicUI();
+      recognition.onend = () => resetMicUI();
+    } else {
+      micBtn.style.display = "none";
     }
-    try {
-      recognition.start();
-    } catch {}
-  });
 
-  recognition.onstart = () => {
-    isListening = true;
-    micBtn.classList.add("bg-rose-600", "border-rose-500", "animate-pulse");
-    micBtn.classList.remove("bg-slate-800", "border-slate-700");
-    document.getElementById("botStatus").innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400 inline-block"></span> Escuchando...`;
-  };
-
-  recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript;
-    if (transcript) {
-      sendMessage(transcript); // Envía directo a Nova al terminar de hablar
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
-  };
 
-  recognition.onerror = () => {
-    isListening = false;
-    micBtn.classList.remove("bg-rose-600", "border-rose-500", "animate-pulse");
-    micBtn.classList.add("bg-slate-800", "border-slate-700");
-    document.getElementById("botStatus").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Conectada a Gemini`;
-  };
-
-  recognition.onend = () => {
-    isListening = false;
-    micBtn.classList.remove("bg-rose-600", "border-rose-500", "animate-pulse");
-    micBtn.classList.add("bg-slate-800", "border-slate-700");
-    document.getElementById("botStatus").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Conectada a Gemini`;
-  };
-} else {
-  micBtn.style.display = "none"; // Oculta el botón si el navegador no soporta micrófono
-}
     renderAll();
-    if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
   </script>
 </body>
 </html>
